@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VMAX - Premium Downloader</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='url(%23a)' fill-opacity='0.2'/%3E%3Cpath d='M20 10V26M13 20L20 27L27 20' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M10 30H30' stroke='%23A855F7' stroke-width='3' stroke-linecap='round'/%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='40' y2='40' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%23A855F7'/%3E%3Cstop offset='1' stop-color='%23EC4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3C/svg%3E" type="image/svg+xml">
+    
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
+        .glass-premium { background: rgba(20, 20, 30, 0.7); backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3); }
+        .glass-input { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); transition: all 0.3s; }
+        .glass-input:focus-within { border-color: #a855f7; box-shadow: 0 0 15px rgba(168, 85, 247, 0.3); }
+        .gradient-text { background-clip: text; -webkit-background-clip: text; color: transparent; background-image: linear-gradient(135deg, #c084fc, #ec4899, #f97316); }
+        .loader { width: 24px; height: 24px; border: 3px solid rgba(255,255,255,0.2); border-bottom-color: white; border-radius: 50%; display: inline-block; animation: rotation 1s linear infinite; }
+        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+    </style>
+</head>
+<body class="bg-[#0a0a0f] text-white min-h-screen overflow-x-hidden relative">
+    
+    <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10">
+        <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-purple-600/20 rounded-full blur-[120px]"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-pink-600/20 rounded-full blur-[120px]"></div>
+    </div>
+
+    <div id="root" class="relative z-10"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const IconDownload = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
+        const IconMusic = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>;
+        const IconShield = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>;
+        const IconBan = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>;
+        
+        const Logo = () => (
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="12" fill="url(#p0)" fillOpacity="0.2"/><path d="M20 10V26" stroke="white" strokeWidth="3" strokeLinecap="round"/><path d="M13 20L20 27L27 20" stroke="white" strokeWidth="3" strokeLinecap="round"/><path d="M10 30H30" stroke="#A855F7" strokeWidth="3" strokeLinecap="round"/><defs><linearGradient id="p0" x1="0" y1="0" x2="40" y2="40"><stop stopColor="#A855F7"/><stop offset="1" stopColor="#EC4899"/></linearGradient></defs></svg>
+        );
+
+        function App() {
+            const [url, setUrl] = useState('');
+            const [loading, setLoading] = useState(false);
+            const [data, setData] = useState(null);
+            const [error, setError] = useState('');
+            const [showAdmin, setShowAdmin] = useState(false);
+            const [pass, setPass] = useState('');
+            const [isAdmin, setIsAdmin] = useState(false);
+            const [adminData, setAdminData] = useState(null);
+            const [manualIP, setManualIP] = useState('');
+
+            useEffect(() => {
+                const handleKeys = (e) => {
+                    if(e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(e.key)) || (e.ctrlKey && e.key === 'u')) e.preventDefault();
+                };
+                document.addEventListener('contextmenu', e => e.preventDefault());
+                document.addEventListener('keydown', handleKeys);
+                return () => { document.removeEventListener('contextmenu', e => e.preventDefault()); document.removeEventListener('keydown', handleKeys); };
+            }, []);
+
+            useEffect(() => {
+                let interval;
+                if (isAdmin) {
+                    const getData = async () => {
+                        try {
+                            // DİKKAT: Artık localhost yok, direkt /api/admin/stats
+                            const res = await fetch('/api/admin/stats');
+                            const json = await res.json();
+                            setAdminData(json);
+                        } catch(e) {}
+                    };
+                    getData();
+                    interval = setInterval(getData, 2000);
+                }
+                return () => clearInterval(interval);
+            }, [isAdmin]);
+
+            const fetchInfo = async () => {
+                if(!url) return;
+                setLoading(true); setError(''); setData(null);
+                try {
+                    // DİKKAT: localhost yok
+                    const res = await fetch(`/api/info?url=${encodeURIComponent(url)}`);
+                    const json = await res.json();
+                    if(json.error) throw new Error(json.error);
+                    setData(json);
+                } catch(e) { setError(e.message); }
+                setLoading(false);
+            };
+
+            const download = (opt) => {
+                // DİKKAT: localhost yok
+                let link = `/download?url=${encodeURIComponent(url)}&platform=${data.platform}&title=${encodeURIComponent(data.title)}&type=${opt.type}`;
+                if(data.platform === 'youtube') link += `&itag=${opt.itag}`;
+                else link += `&fileUrl=${encodeURIComponent(opt.url)}`;
+                window.location.href = link;
+            };
+
+            const handleBan = async (ip) => {
+                if(!confirm(ip + ' engellensin mi?')) return;
+                await fetch('/api/admin/ban', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ip})
+                });
+            };
+
+            const handleUnban = async (ip) => {
+                await fetch('/api/admin/unban', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ip})
+                });
+            };
+
+            const handleManualBan = () => { if(manualIP) { handleBan(manualIP); setManualIP(''); } };
+            const handleLogin = () => { if(pass==='Sweax.21'){setIsAdmin(true);setShowAdmin(false);}else alert('Hatalı Şifre'); };
+
+            if(isAdmin) return (
+                <div className="min-h-screen bg-[#0a0a0f] p-8 flex flex-col items-center">
+                    <div className="w-full max-w-6xl">
+                        <div className="flex justify-between items-center mb-6">
+                            <h1 className="text-2xl font-bold flex items-center gap-3 text-green-400 font-mono"><IconShield/> SECURITY_CENTER_V1</h1>
+                            <button onClick={()=>setIsAdmin(false)} className="bg-red-600/20 text-red-400 border border-red-600/50 px-4 py-2 rounded hover:bg-red-600 hover:text-white transition text-sm">ÇIKIŞ</button>
+                        </div>
+                        <div className="grid grid-cols-4 gap-4 mb-6">
+                            <div className="glass-premium p-4 rounded-xl border-t-2 border-purple-500">
+                                <div className="text-xs text-gray-400">BANLANAN</div>
+                                <div className="text-2xl font-bold">{adminData?.banned?.length || 0}</div>
+                            </div>
+                            <div className="glass-premium p-4 rounded-xl border-t-2 border-blue-500">
+                                <div className="text-xs text-gray-400">ZİYARET</div>
+                                <div className="text-2xl font-bold">{adminData?.stats?.totalVisits || 0}</div>
+                            </div>
+                            <div className="glass-premium p-4 rounded-xl border-t-2 border-green-500">
+                                <div className="text-xs text-gray-400">İNDİRME</div>
+                                <div className="text-2xl font-bold">{adminData?.stats?.totalDownloads || 0}</div>
+                            </div>
+                            <div className="glass-premium p-4 rounded-xl border-t-2 border-red-500">
+                                <div className="text-xs text-gray-400">ENGEL</div>
+                                <div className="text-2xl font-bold">{adminData?.stats?.blockedAttacks || 0}</div>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="glass-premium p-6 rounded-2xl h-[500px] flex flex-col">
+                                <h3 className="text-sm font-bold text-gray-300 mb-4 border-b border-white/10 pb-2">CANLI TRAFİK</h3>
+                                <div className="flex-1 overflow-y-auto space-y-2 pr-2">
+                                    {adminData?.logs?.map((log, i) => (
+                                        <div key={i} className="flex justify-between items-center bg-white/5 p-2 rounded text-xs hover:bg-white/10 transition">
+                                            <div className="font-mono text-gray-300">
+                                                <span className="text-purple-400">[{log.time}]</span> {log.ip} <br/>
+                                                <span className="text-gray-500">{log.path}</span>
+                                            </div>
+                                            <button onClick={()=>handleBan(log.ip)} className="bg-red-500/20 text-red-400 px-2 py-1 rounded hover:bg-red-500 hover:text-white transition flex gap-1 items-center"><IconBan size={12}/> BANLA</button>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="mt-4 pt-4 border-t border-white/10 flex gap-2">
+                                    <input value={manualIP} onChange={e=>setManualIP(e.target.value)} placeholder="Manuel IP" className="flex-1 bg-black/30 border border-white/20 rounded px-3 py-2 text-sm outline-none focus:border-purple-500"/>
+                                    <button onClick={handleManualBan} className="bg-red-600 text-white px-4 py-2 rounded text-sm font-bold hover:bg-red-500">ENGELLE</button>
+                                </div>
+                            </div>
+                            <div className="glass-premium p-6 rounded-2xl h-[500px] flex flex-col">
+                                <h3 className="text-sm font-bold text-red-400 mb-4 border-b border-white/10 pb-2">KARALİSTE</h3>
+                                <div className="flex-1 overflow-y-auto space-y-2 pr-2">
+                                    {adminData?.banned?.map((ip, i) => (
+                                        <div key={i} className="flex justify-between items-center bg-red-500/10 border border-red-500/20 p-2 rounded text-xs">
+                                            <span className="font-mono text-white">{ip}</span>
+                                            <button onClick={()=>handleUnban(ip)} className="text-green-400 hover:underline">KALDIR</button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            if(showAdmin) return (<div className="fixed inset-0 flex items-center justify-center bg-black/90 z-50 backdrop-blur-sm"><div className="glass-premium p-8 rounded-2xl w-80 text-center"><h2 className="text-xl font-bold mb-6">Yönetici Girişi</h2><input type="password" onChange={e=>setPass(e.target.value)} className="w-full p-3 rounded-xl glass-input mb-4 outline-none text-white text-center" placeholder="••••••"/><button onClick={handleLogin} className="w-full bg-gradient-to-r from-purple-600 to-pink-600 py-3 rounded-xl font-bold hover:shadow-lg transition-all">Giriş</button><button onClick={()=>setShowAdmin(false)} className="mt-4 text-sm text-gray-400 hover:text-white">Vazgeç</button></div></div>);
+
+            return (
+                <div className="min-h-screen flex flex-col items-center p-4">
+                    <header className="w-full py-6 px-4 max-w-6xl flex justify-between items-center">
+                        <div onDoubleClick={()=>setShowAdmin(true)} className="flex items-center gap-3 select-none cursor-pointer group">
+                            <Logo />
+                            <span className="text-2xl font-extrabold tracking-tight group-hover:text-purple-400 transition">VMAX</span>
+                        </div>
+                        <div className="hidden md:flex gap-6 text-sm font-medium text-gray-400"><span>YouTube</span><span>Instagram</span><span>TikTok</span></div>
+                    </header>
+                    <main className="w-full max-w-4xl mt-16 text-center">
+                        <h1 className="text-5xl md:text-7xl font-extrabold mb-6 leading-tight">Sınırsız <br/> <span className="gradient-text">Medya İndirici</span></h1>
+                        <p className="text-gray-400 text-lg mb-12 max-w-2xl mx-auto">YouTube, Instagram ve TikTok içeriklerini en yüksek kalitede, saniyeler içinde cihazına kaydet.</p>
+                        <div className="glass-premium p-2 pl-6 rounded-full flex gap-2 shadow-2xl max-w-2xl mx-auto mb-16 glass-input">
+                            <input type="text" value={url} onChange={e=>setUrl(e.target.value)} onKeyDown={e=> e.key === 'Enter' && fetchInfo()} placeholder="Bağlantıyı buraya yapıştır..." className="flex-1 bg-transparent outline-none text-white placeholder-gray-500 text-lg"/>
+                            <button onClick={fetchInfo} disabled={loading} className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 px-8 py-4 rounded-full font-bold transition-all disabled:opacity-70 flex items-center justify-center min-w-[120px]">
+                                {loading ? <span className="loader"></span> : 'İndir'}
+                            </button>
+                        </div>
+                        {error && <div className="glass-premium p-4 text-red-300 rounded-2xl max-w-xl mx-auto mb-8 border-red-500/30 animate-pulse">{error}</div>}
+                        {data && (
+                            <div className="glass-premium p-8 rounded-[2rem] text-left flex flex-col md:flex-row gap-8 max-w-3xl mx-auto relative overflow-hidden animate-slide-up">
+                                <div className="absolute top-0 right-0 w-64 h-64 bg-purple-600/10 blur-[80px] -z-10 rounded-full pointer-events-none"></div>
+                                <div className="md:w-2/5 relative group">
+                                    <img src={data.thumbnail} className="w-full h-48 object-cover rounded-2xl shadow-2xl bg-black/50 transition" />
+                                    <div className="absolute top-3 left-3"><span className="text-[10px] font-extrabold bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full text-white uppercase tracking-widest border border-white/10">{data.platform}</span></div>
+                                </div>
+                                <div className="flex-1 flex flex-col justify-center">
+                                    <h3 className="text-2xl font-bold mb-2 line-clamp-2 leading-snug">{data.title}</h3>
+                                    <p className="text-gray-400 text-sm mb-8 font-medium flex items-center gap-2"><span className="w-6 h-6 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-xs">👤</span>{data.author}</p>
+                                    <div className="space-y-4">
+                                        <div className="grid grid-cols-1 gap-3">
+                                            {data.options.map((opt, i) => (
+                                                <button key={i} onClick={()=>download(opt)} className="group relative bg-gray-800/50 hover:bg-gradient-to-r hover:from-purple-600/20 hover:to-pink-600/20 border border-white/10 hover:border-purple-500/50 p-4 rounded-xl text-sm transition-all flex justify-between items-center overflow-hidden">
+                                                    <div className="flex items-center gap-3 z-10"><span className={`p-2 rounded-lg ${opt.type==='audio'?'bg-pink-500/20 text-pink-300':'bg-purple-500/20 text-purple-300'}`}>{opt.type==='audio' ? <IconMusic/> : <IconDownload/>}</span><span className="font-bold text-base">{opt.quality}</span></div>
+                                                    <span className="text-gray-500 group-hover:text-white transition-transform group-hover:translate-x-1 z-10">İndir →</span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+                    <footer className="mt-auto py-8 text-gray-500 text-sm font-medium">© 2026 VMAX Premium.</footer>
+                </div>
+            );
+        }
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

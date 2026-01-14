@@ -1,0 +1,22 @@
+{
+  "name": "vmax-downloader",
+  "version": "1.0.0",
+  "description": "Video Downloader",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "@distube/ytdl-core": "^4.13.3",
+    "axios": "^1.6.2",
+    "cheerio": "^1.0.0-rc.12",
+    "express-rate-limit": "^7.1.5",
+    "https": "^1.0.0",
+    "querystring": "^0.2.0"
+  },
+  "engines": {
+    "node": ">=18.x"
+  }
+}
